@@ -18,6 +18,34 @@ local VirtualInputManager = game:GetService("VirtualInputManager")
 local LocalPlayer = Players.LocalPlayer
 local Remote = RS:FindFirstChild("Remotes")
 local CommF = Remote and Remote:FindFirstChild("CommF_")
+
+-- Auto join Marines on execute
+task.spawn(function()
+    local function joinMarines()
+        local remotes = RS:FindFirstChild("Remotes")
+        local comm = remotes and remotes:FindFirstChild("CommF_")
+        if not comm then
+            return false
+        end
+        pcall(function()
+            comm:InvokeServer("SetTeam", "Marines")
+        end)
+        return true
+    end
+    -- Retry until team is Marines (or timeout)
+    local deadline = os.clock() + 30
+    while os.clock() < deadline do
+        local team = LocalPlayer.Team
+        local teamName = team and tostring(team.Name or team) or ""
+        if teamName:lower():find("marine") then
+            print("[Ayush Hub] Joined Marines team")
+            break
+        end
+        joinMarines()
+        task.wait(0.5)
+    end
+end)
+
 local T, ModeDisplay
 T, ModeDisplay = (function()
     local LANGUAGE_LABELS = { "English", "Español", "中文", "ไทย" }
