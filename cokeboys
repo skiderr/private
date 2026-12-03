@@ -13162,72 +13162,54 @@ return {["name"] = "Acidum Rifle Z", ["follow"] = true, ["followWindow"] = 0.82,
 ["travelSpeed"] = 300, ["startupDelay"] = 0.06, ["maxInterceptTime"] = 0.44, ["maxLeadScale"] = 0.26,
 ["maxLeadCap"] = 38, ["closeBlendStart"] = 14, ["closeBlendSpan"] = 58, ["verticalInterceptScale"] = 0.2,
 ["suppressAdaptiveVertical"] = true, ["aimHeightOffset"] = 0, ["directOnT -- FIXED no-ice WalkOnWater (paste at bottom of main)
-getgenv().__CokeboysWalkOnWaterNoIce = true
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local LocalPlayer = Players.LocalPlayer
-
-local function strip(part)
-    if not part or not part:IsA("BasePart") then return end
-    part.Transparency = 1
-    part.Material = Enum.Material.SmoothPlastic
-    part.Color = Color3.new(1, 1, 1)
-    part.Reflectance = 0
-    part.CanCollide = true
-    part.Anchored = true
-    part.CastShadow = false
-    for _, c in ipairs(part:GetChildren()) do
-        if c:IsA("Texture") or c:IsA("Decal") or c:IsA("SpecialMesh") or c:IsA("SurfaceAppearance") then
-            c:Destroy()
-        end
-    end
-end
-
-local function isPlatform(obj)
-    if not obj:IsA("BasePart") then return false end
-    local n = string.lower(obj.Name)
-    if n:find("water") or n:find("ice") or n:find("platform") or n:find("walk") or n:find("floor") then
-        return true
-    end
-    local s = obj.Size
-    return s.Y <= 2.5 and s.X >= 4 and s.Z >= 4 and obj.Anchored and obj.CanCollide
-end
-
-local function clean(char)
-    if not char then return end
-    local hrp = char:FindFirstChild("HumanoidRootPart")
-    if not hrp then return end
-    for _, v in ipairs(char:GetDescendants()) do
-        if isPlatform(v) then strip(v) end
-    end
-    for _, v in ipairs(workspace:GetDescendants()) do
-        if isPlatform(v) and (v.Position - hrp.Position).Magnitude < 50 then
-            strip(v)
-        end
-    end
-end
-
-local hb
-local function onChar(char)
-    if hb then hb:Disconnect() hb = nil end
-    task.wait(0.25)
-    clean(char)
-    hb = RunService.Heartbeat:Connect(function()
-        if char and char.Parent then clean(char) end
-    end)
-end
-
-if LocalPlayer.Character then onChar(LocalPlayer.Character) end
-LocalPlayer.CharacterAdded:Connect(onChar)
-workspace.DescendantAdded:Connect(function(obj)
-    if isPlatform(obj) then task.defer(strip, obj) end
-end)
-
+getgenv().__CokeboysW-- REPLACE Cokeboys WalkOnWater with Quantum-style (no ice)
 pcall(function()
     if type(d) == "table" and type(d[9]) == "table" then
-        d[9].WalkOnWater = true
+        d[9].WalkOnWater = false   -- kill original ice version
     end
 end)
 
-print("[Cokeboys] WalkOnWater fixed — ice gone")
+local _waterThread = nil
+local _waterOn = false
+
+local function ToggleWalkInWater(enabled)
+    _waterOn = enabled
+
+    if enabled then
+        if _waterThread then
+            task.cancel(_waterThread)
+            _waterThread = nil
+        end
+
+        _waterThread = task.spawn(function()
+            local map = workspace:FindFirstChild("Map") or workspace:WaitForChild("Map", 5)
+            local waterPlane = map and (map:FindFirstChild("WaterBase-Plane") or map:WaitForChild("WaterBase-Plane", 5))
+
+            while _waterOn do
+                if waterPlane and waterPlane.Parent then
+                    waterPlane.Size = Vector3.new(1000, 113, 1000)
+                end
+                task.wait(0.5)
+            end
+
+            if waterPlane and waterPlane.Parent then
+                waterPlane.Size = Vector3.new(1000, 80, 1000)
+            end
+        end)
+    else
+        if _waterThread then
+            task.cancel(_waterThread)
+            _waterThread = nil
+        end
+        local map = workspace:FindFirstChild("Map")
+        local waterPlane = map and map:FindFirstChild("WaterBase-Plane")
+        if waterPlane then
+            waterPlane.Size = Vector3.new(1000, 80, 1000)
+        end
+    end
+end
+
+-- auto enable
+ToggleWalkInWater(true)
+
+print("[Cokeboys] Walk on Water replaced — Quantum method, no ice")
